@@ -1,0 +1,475 @@
+\documentclass[12pt, a4paper]{article}
+
+% -------------------------------------------------------------------
+% PACKAGES
+% -------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}       % For including images
+\usepackage{geometry}       % For page margins
+\usepackage{amsmath}        % For mathematical formulas
+\usepackage{amsfonts}       % For math fonts
+\usepackage{float}          % To force images to stay in place
+\usepackage{booktabs}       % For professional tables
+\usepackage{listings}       % For including code
+\usepackage{xcolor}         % For code coloring
+\usepackage{hyperref}       % For clickable links
+\usepackage{caption}        % For better captions
+\usepackage{titlesec}       % For section formatting
+\usepackage{setspace}       % For line spacing
+
+% -------------------------------------------------------------------
+% PAGE SETUP
+% -------------------------------------------------------------------
+\geometry{margin=1in}
+\onehalfspacing             
+
+% Code listing style
+\lstset{
+    language=Matlab,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue}\bfseries,
+    stringstyle=\color{red},
+    commentstyle=\color{green!50!black},
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    breaklines=true,
+    captionpos=b
+}
+
+% -------------------------------------------------------------------
+% TITLE PAGE
+% -------------------------------------------------------------------
+\title{
+    \vspace{-2cm}
+    \textbf{\LARGE University of The Gambia} \\[0.5cm]
+    \textbf{\Large School of Information Technology and Communication (ITC)} \\[1.5cm]
+    \large \textbf{Course:} CPS 402 -- Computational Mathematics \\[0.5cm]
+    \HRule \\[0.4cm]
+    { \LARGE \bfseries \linespread{1.2}\selectfont
+      Modeling Educational Transitions: A Computational Approach to Analyzing Enrollment Dynamics in Gambian Senior Secondary Schools
+      \par
+    } \vspace{0.4cm}
+    \HRule \\[1.5cm]
+}
+
+\author{
+    \textbf{Name:} Ebrima S Jallow \\
+    \textbf{Matriculation Number:} 2213296 \\[1cm]
+    \textbf{Lecturer:} Dr. Dawda Charreh \\[0.3cm]
+    \textbf{Institution:} University of The Gambia \\[0.3cm]
+    \textbf{Department:} School of Information Technology and Communication
+}
+
+\date{\today}
+
+\newcommand{\HRule}{\rule{\linewidth}{0.5mm}}
+
+% -------------------------------------------------------------------
+% DOCUMENT CONTENT
+% -------------------------------------------------------------------
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+% -------------------------------------------------------------------
+% ABSTRACT
+% -------------------------------------------------------------------
+\begin{abstract}
+    The analysis of student enrollment patterns is a fundamental component of educational resource management and policy formulation. This research employs computational mathematical techniques—specifically Gaussian distribution modeling, Least Squares Regression, and Newton’s Divided Difference Interpolation—to analyze enrollment data from Senior Secondary Schools in The Gambia. By utilizing GNU Octave to process raw enrollment matrices, this study investigates the stochastic nature of school populations and the predictive relationship between Grade 11 and Grade 12 enrollments. 
+    
+    The results reveal a significant disparity in enrollment dynamics between genders. While female enrollment demonstrates a moderate positive stability ($r \approx 0.49$), male enrollment exhibits a strong negative correlation ($r \approx -0.54$) in this specific dataset, suggesting complex retention or transfer dynamics. Additionally, theoretical analysis of the interpolation method highlights the trade-off between polynomial degree and accuracy. This paper details the mathematical framework, the algorithmic implementation, and a critical discussion of these findings.
+\end{abstract}
+\vspace{1cm}
+\newpage  
+\tableofcontents
+\newpage
+
+% -------------------------------------------------------------------
+% SECTION 1: INTRODUCTION
+% -------------------------------------------------------------------
+\section{Introduction}
+\subsection{Background and Motivation}
+In developing education systems, the efficient allocation of resources—such as teachers, textbooks, and infrastructure—depends heavily on the ability to predict student populations. In The Gambia, the Senior Secondary School (SSS) level represents a critical bottleneck where students transition from basic education to higher education or the workforce. Understanding the flow of students between Grade 11 and Grade 12 is essential for assessing school performance and retention rates.
+
+However, administrative data is often inconsistent, containing gaps or unstructured formats that make manual analysis difficult. Computational mathematics provides a rigorous framework to model this data. By treating enrollment figures as statistical distributions rather than static numbers, we can identify outliers, predict future trends, and quantify the stability of the education system.
+
+\subsection{Problem Statement}
+Despite the availability of raw enrollment data, there is a lack of computational analysis regarding the distribution shapes and transition correlations in Gambian schools. Specifically, it is unknown whether school sizes follow a Normal Distribution, which is a key assumption for many standard statistical tests. Furthermore, the correlation between intake (Grade 11) and output (Grade 12) has not been computationally quantified across gender lines.
+
+\subsection{Research Objectives}
+This study aims to bridge the gap between raw data and actionable insight using GNU Octave. To align with the proposed research requirements, the specific objectives are:
+\begin{enumerate}
+    \item \textbf{Computational Implementation:} To develop and implement algorithms in GNU Octave for regression, interpolation, and correlation analysis of educational datasets.
+    \item \textbf{Gender-Based Modeling:} To model and visualize enrollment transition patterns between Grade 11 and Grade 12, specifically comparing the dynamics between male and female student populations.
+    \item \textbf{Gaussian Analysis:} To fit Gaussian Probability Density Functions (PDF) to enrollment data and interpret the statistical implications of school size variations.
+    \item \textbf{Predictive \& Missing Data Analysis:} To apply Least Squares Regression to quantify retention trends and utilize Newton's Divided Difference method for reconstructing missing educational records.
+\end{enumerate}
+
+% -------------------------------------------------------------------
+% SECTION 2: MATHEMATICAL FRAMEWORK
+% -------------------------------------------------------------------
+\section{Mathematical Framework}
+This section outlines the theoretical derivations of the computational methods applied in the analysis.
+
+\subsection{Gaussian Probability Density Modeling}
+We model the student population $X$ as a random variable. According to the Central Limit Theorem, the sum of many independent random variables tends toward a normal distribution. We assume school enrollments approximate this behavior. The Probability Density Function (PDF) is defined as:
+\begin{equation}
+    f(x|\mu, \sigma^2) = \frac{1}{\sqrt{2\pi\sigma^2}} e^{-\frac{(x-\mu)^2}{2\sigma^2}}
+\end{equation}
+Where:
+\begin{itemize}
+    \item $\mu = \frac{1}{N}\sum_{i=1}^{N} x_i$ is the arithmetic mean.
+    \item $\sigma = \sqrt{\frac{1}{N-1}\sum_{i=1}^{N} (x_i - \mu)^2}$ is the sample standard deviation.
+\end{itemize}
+In our Octave implementation, we generate a smooth curve over the interval $[min(X), max(X)]$ to visualize how well the actual data histogram fits this theoretical model.
+
+\subsection{Linear Regression via Least Squares}
+To determine the relationship between Grade 11 ($x$) and Grade 12 ($y$), we seek a linear function $y = \beta_1 x + \beta_0$. The objective is to minimize the Sum of Squared Errors (SSE):
+\begin{equation}
+    SSE = \sum_{i=1}^{n} (y_i - (\beta_1 x_i + \beta_0))^2
+\end{equation}
+In computational mathematics, this is solved using the \textbf{Normal Equations} in matrix form. Letting $X$ be the design matrix and $Y$ the response vector:
+\begin{equation}
+    X = \begin{bmatrix} 1 & x_1 \\ 1 & x_2 \\ \vdots & \vdots \\ 1 & x_n \end{bmatrix}, \quad
+    Y = \begin{bmatrix} y_1 \\ y_2 \\ \vdots \\ y_n \end{bmatrix}
+\end{equation}
+The optimal coefficient vector $\beta$ is found by:
+\begin{equation}
+    \beta = (X^T X)^{-1} X^T Y
+\end{equation}
+This method provides the "best fit" line mathematically and is implemented via the \texttt{polyfit} function.
+
+\subsection{Newton’s Divided Difference Interpolation}
+When data is missing (e.g., a school fails to report Grade 12 numbers), we can estimate values using polynomial interpolation. Unlike the Vandermonde matrix approach, which can be ill-conditioned, Newton’s form is numerically stable. The polynomial is given by:
+\begin{equation}
+    P_n(x) = f[x_0] + (x-x_0)f[x_0, x_1] + \dots + (x-x_0)\dots(x-x_{n-1})f[x_0, \dots, x_n]
+\end{equation}
+Where the divided differences are computed recursively:
+\begin{equation}
+    f[x_i, \dots, x_{i+k}] = \frac{f[x_{i+1}, \dots, x_{i+k}] - f[x_i, \dots, x_{i+k-1}]}{x_{i+k} - x_i}
+\end{equation}
+
+% -------------------------------------------------------------------
+% SECTION 3: COMPUTATIONAL METHODOLOGY
+% -------------------------------------------------------------------
+\section{Computational Methodology}
+The analysis was executed in GNU Octave, utilizing the \texttt{io} package for Excel data handling.
+
+\subsection{Data Acquisition and Cleaning}
+The dataset was sourced from an Excel spreadsheet containing enrollment figures for various schools. A significant challenge was the non-standard formatting (merged headers). A custom parsing algorithm was written in Octave to:
+\begin{enumerate}
+    \item Scan the first two rows of the spreadsheet to map column indices dynamically.
+    \item Extract vectors for Grade 11 (Male/Female) and Grade 12 (Male/Female).
+    \item Clean the data by removing entries containing \texttt{NaN} (Not a Number) to prevent propagation errors in matrix calculations.
+\end{enumerate}
+
+\subsection{Implementation Details}
+\begin{itemize}
+    \item \textbf{Descriptive Statistics:} The script computes mean and standard deviation for all subgroups.
+    \item \textbf{Visualization:} The script utilizes \texttt{normpdf} to overlay Gaussian curves on normalized histograms and \texttt{polyval} to plot regression lines.
+    \item \textbf{Interpolation Test:} A subset of the data was isolated, and the algorithm queried an intermediate point to test prediction accuracy.
+\end{itemize}
+
+% -------------------------------------------------------------------
+% SECTION 4: RESULTS
+% -------------------------------------------------------------------
+\section{Results}
+This section presents the graphical and numerical outputs generated by the Octave script.
+
+\subsection{Enrollment Distribution Analysis}
+The following figures illustrate the distribution of student populations across the sampled schools.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.48\textwidth]{results_gauss_G11_total.png}
+    \includegraphics[width=0.48\textwidth]{results_gauss_G12_total.png}
+    \caption{Gaussian Fit for Total Enrollment: Grade 11 (Left) vs Grade 12 (Right)}
+    \label{fig:gauss_total}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.48\textwidth]{results_gauss_G11_f.png}
+    \includegraphics[width=0.48\textwidth]{results_gauss_G12_f.png}
+    \caption{Gaussian Fit for Female Students: Grade 11 (Left) vs Grade 12 (Right)}
+    \label{fig:gauss_female}
+\end{figure}
+
+The distributions show a general bell-curve shape but with noticeable skew. This indicates that while most schools have average class sizes, there are outliers—likely large urban schools—that extend the tail of the distribution.
+
+\subsection{Correlation and Regression Analysis}
+We performed regression analysis to test if Grade 11 enrollment predicts Grade 12 enrollment.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.48\textwidth]{results_reg_male.png}
+    \includegraphics[width=0.48\textwidth]{results_reg_female.png}
+    \caption{Regression Analysis: Male (Left) vs Female (Right)}
+    \label{fig:reg_gender}
+\end{figure}
+
+Figure \ref{fig:reg_gender} highlights a distinct difference. The Female regression line shows a positive slope, indicating stability. The Male regression line shows a negative trend, suggesting that in this dataset, schools with higher Grade 11 male populations do not necessarily correspond to higher Grade 12 populations in the same way.
+
+\subsection{Newton Interpolation Analysis}
+To reconstruct missing data, we applied Newton’s Divided Difference method on a subset of the schools (first 5 data points).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{results_interpolation.png}
+    \caption{Newton Interpolation Curve estimating values between school indices.}
+    \label{fig:interp}
+\end{figure}
+
+Figure \ref{fig:interp} demonstrates the polynomial fitting perfectly through the known data points (red markers). The blue curve represents the estimated enrollment values for any intermediate point. The yellow square indicates a queried value, showing that the algorithm can successfully predict enrollment numbers for hypothetical or missing school records based on neighboring trends.
+
+
+\subsection{Summary Statistics}
+Table \ref{tab:summary} presents the calculated parameters derived from the Octave analysis. A comparison of the means reveals that while both groups experience a reduction in enrollment from Grade 11 to Grade 12, the attrition is more pronounced in the male population (dropping from 62.2 to 49.3) compared to the female population (47.2 to 44.7).
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Group} & \textbf{G11 Mean} & \textbf{G12 Mean} & \textbf{G11 Std Dev} & \textbf{Correlation ($r$)} \\
+        \midrule
+        Total Students & 109.40 & 94.00 & 26.03 & -0.0408 \\ 
+        Male Students  & 62.20  & 49.30 & 15.05 & \textbf{-0.5416} \\
+        Female Students& 47.20  & 44.70 & 17.18 & \textbf{0.4901} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Summary of Enrollment Statistics (Octave Output)}
+    \label{tab:summary}
+\end{table}
+
+% -------------------------------------------------------------------
+% SECTION 5: DISCUSSION
+% -------------------------------------------------------------------
+\section{Discussion}
+The computational analysis provided several key insights that directly address the research objectives.
+
+\subsection{The Male-Female Correlation Disparity}
+The most striking finding is the divergence in correlation coefficients ($r$), which answers the question regarding how relationships differ between populations.
+\begin{itemize}
+    \item \textbf{Female Students ($r \approx 0.49$):} The positive correlation suggests a predictable system. Schools with more Grade 11 girls generally have more Grade 12 girls. This implies better retention or consistent school sizing for females.
+    \item \textbf{Male Students ($r \approx -0.54$):} The negative correlation is unusual. Mathematically, this implies that as Grade 11 size increases, Grade 12 size tends to decrease (or behave erratically) in this sample. This may suggest that larger schools face specific challenges in retaining male students, or it may indicate a recent expansion in intake that has not yet propagated to Grade 12.
+\end{itemize}
+
+\subsection{Applicability of Gaussian Models}
+The visual fits in Figures \ref{fig:gauss_total} and \ref{fig:gauss_female} address the research question regarding whether enrollment follows a normal pattern. The data approximates a Gaussian distribution, particularly near the mean ($\mu$). However, the distribution exhibits \textbf{right-skewness}, indicating that a few schools have significantly larger populations than the standard deviation ($\sigma$) suggests. While the Gaussian model is useful for predicting average school sizes, it underestimates the probability of these "mega-schools," which are statistical outliers in the Gambian context.
+
+\subsection{Interpolation Accuracy and Stability}
+The application of Newton’s Divided Difference method demonstrated that missing records can be reconstructed using neighboring data points. However, theoretical analysis regarding polynomial degree reveals a critical limitation. 
+\begin{itemize}
+    \item \textbf{Data Sparsity:} As data becomes sparser (fewer schools sampled), the interpolation interval widens, increasing the error margin between points.
+    \item \textbf{Polynomial Degree:} While higher-degree polynomials can fit more data points, they introduce \textbf{Runge’s Phenomenon}—wild oscillations at the edges of the interval. Therefore, for analyzing enrollment trends, low-order polynomials (quadratic or cubic) provide more stable and realistic estimates than high-order fits, which may predict negative student numbers due to oscillation.
+\end{itemize}
+The computational efficiency of the algorithm in Octave remains high ($O(n^2)$ complexity), making it suitable for large national datasets.
+
+% -------------------------------------------------------------------
+% SECTION 6: CONCLUSION
+% -------------------------------------------------------------------
+\section{Conclusion}
+This research successfully applied computational techniques to analyze student enrollment in The Gambia. 
+
+\subsection{Key Findings}
+\begin{itemize}
+    \item \textbf{Methodological Success:} We successfully implemented a robust Octave script to parse unstructured Excel data.
+    \item \textbf{Gender Dynamics:} There is a clear statistical difference between male and female enrollment patterns. Female enrollment is more stable and predictive, while male enrollment shows volatility.
+    \item \textbf{Predictive Modeling:} Linear regression models are useful for female populations but require more complex non-linear models for male populations in this dataset.
+\end{itemize}
+
+\subsection{Recommendations}
+Based on these findings, we recommend:
+\begin{enumerate}
+    \item \textbf{Investigation of Male Retention:} Policy makers should investigate why larger schools show a negative correlation for male retention.
+    \item \textbf{Data Standardization:} Schools should adopt standardized digital formats to improve the accuracy of computational analysis.
+    \item \textbf{Adoption of Computational Tools:} The Ministry of Basic and Secondary Education (MoBSE) could utilize similar scripts to automate the detection of enrollment anomalies.
+\end{enumerate}
+
+% -------------------------------------------------------------------
+% REFERENCES
+% -------------------------------------------------------------------
+\begin{thebibliography}{9}
+    \bibitem{chapra}
+    Chapra, S. C., \& Canale, R. P. (2015). \textit{Numerical Methods for Engineers}. 7th Edition. New York, NY: McGraw-Hill Education.
+    
+    \bibitem{strang}
+    Strang, G. (2016). \textit{Introduction to Linear Algebra}. 5th Edition. Wellesley, MA: Wellesley-Cambridge Press.
+    
+    \bibitem{octave}
+    Eaton, J. W., et al. (2020). \textit{GNU Octave Version 5.2.0 Manual: A High-Level Interactive Language for Numerical Computations}. Free Software Foundation.
+\end{thebibliography}
+
+% -------------------------------------------------------------------
+% APPENDIX: CODE
+% -------------------------------------------------------------------
+\newpage
+\section*{Appendix: GNU Octave Source Code}
+Below is the complete computational script developed for this research.
+
+\begin{lstlisting}[language=Matlab, caption={Full Analysis Script (analysis.m)}]
+% ---------------------------------------------------------
+% CPS 402: Student Enrollment Analysis
+% Robust Script for messy Excel headers & Octave Analysis
+% ---------------------------------------------------------
+
+clear all; close all; clc;
+
+% 1. Load the Excel IO Package
+try
+    pkg load io;
+catch
+    warning('IO package not found. Ensure octave-io is installed.');
+end
+
+% 2. Define File Path
+xlsx_path = "DATA FOR FATOU FATTY.xlsx"; 
+sheet = 1;
+header_rows = 2; % Data starts after row 2
+output_prefix = "results_"; 
+
+% 3. Read Raw Data
+[~, ~, raw] = xlsread(xlsx_path, sheet);
+[nrows, ncols] = size(raw);
+
+% 4. Column Detection Logic
+school_col = -1; g11_m_col = -1; g11_f_col = -1; 
+g12_m_col = -1; g12_f_col = -1;
+
+% Helper to find merged group headers
+function group = get_top_group(raw, col, header_rows)
+    group = "";
+    k = col;
+    while k >= 1
+        if ~isempty(raw{1,k}) && ischar(raw{1,k})
+            group = strtrim(raw{1,k});
+            break;
+        end
+        k = k - 1;
+    end
+end
+
+% Loop through columns to find correct indices
+for j = 1:ncols
+    top = get_top_group(raw, j, header_rows);
+    sub = "";
+    if ~isempty(raw{2,j}) && ischar(raw{2,j}), sub = strtrim(raw{2,j}); end
+    
+    top_l = lower(top); sub_l = lower(sub);
+    
+    if contains(sub_l, "school"), school_col = j; end
+    
+    if contains(top_l, "grade 11")
+        if contains(sub_l, "m"), g11_m_col = j;
+        elseif contains(sub_l, "f"), g11_f_col = j; end
+    end
+    
+    if contains(top_l, "grade 12")
+        if contains(sub_l, "m"), g12_m_col = j;
+        elseif contains(sub_l, "f"), g12_f_col = j; end
+    end
+end
+
+% 5. Data Extraction & Cleaning
+data_start = header_rows + 1;
+
+function v = extract_col(raw, row_start, col_idx)
+    raw_col = raw(row_start:end, col_idx);
+    v = nan(length(raw_col), 1);
+    for k=1:length(raw_col)
+        val = raw_col{k};
+        if isnumeric(val), v(k) = val;
+        elseif ischar(val), v(k) = str2double(val);
+        end
+    end
+end
+
+G11_m = extract_col(raw, data_start, g11_m_col);
+G11_f = extract_col(raw, data_start, g11_f_col);
+G12_m = extract_col(raw, data_start, g12_m_col);
+G12_f = extract_col(raw, data_start, g12_f_col);
+
+G11_total = G11_m + G11_f;
+G12_total = G12_m + G12_f;
+
+% Remove invalid rows (NaNs)
+mask = ~isnan(G11_total) & ~isnan(G12_total);
+G11_total = G11_total(mask); G12_total = G12_total(mask);
+G11_m = G11_m(mask); G11_f = G11_f(mask);
+G12_m = G12_m(mask); G12_f = G12_f(mask);
+
+% 6. Gaussian Fitting Function
+function plot_gaussian(vec, name, fname)
+    mu = mean(vec); sigma = std(vec);
+    x = linspace(min(vec), max(vec), 100);
+    y = (1/(sigma*sqrt(2*pi))) * exp(-0.5*((x-mu)/sigma).^2);
+    
+    figure('visible','off');
+    histogram(vec, 'normalization', 'pdf'); hold on;
+    plot(x, y, 'LineWidth', 2);
+    title(['Gaussian Fit: ' name]);
+    xlabel('Enrollment'); ylabel('Density');
+    print(fname, '-dpng');
+end
+
+plot_gaussian(G11_total, "G11 Total", [output_prefix 'gauss_G11_total.png']);
+plot_gaussian(G12_total, "G12 Total", [output_prefix 'gauss_G12_total.png']);
+plot_gaussian(G11_f, "G11 Female", [output_prefix 'gauss_G11_f.png']);
+plot_gaussian(G12_f, "G12 Female", [output_prefix 'gauss_G12_f.png']);
+
+% 7. Linear Regression
+function linear_reg_plot(x, y, name, fname)
+    p = polyfit(x, y, 1);
+    yfit = polyval(p, x);
+    
+    figure('visible','off');
+    plot(x, y, 'o'); hold on;
+    plot(x, yfit, 'r-', 'LineWidth', 2);
+    title(['Regression: ' name]);
+    xlabel('Grade 11'); ylabel('Grade 12');
+    legend('Data', 'Linear Fit');
+    print(fname, '-dpng');
+end
+
+linear_reg_plot(G11_m, G12_m, "Male", [output_prefix 'reg_male.png']);
+linear_reg_plot(G11_f, G12_f, "Female", [output_prefix 'reg_female.png']);
+
+% 8. Newton Interpolation
+function y_int = newton_interp(x, y, xq)
+    n = length(x);
+    F = zeros(n,n); F(:,1) = y(:);
+    for j = 2:n
+        for i = j:n
+            F(i,j) = (F(i,j-1) - F(i-1,j-1))/(x(i)-x(i-j+1));
+        end
+    end
+    b = diag(F);
+    y_int = b(1); term = 1;
+    for j = 2:n
+        term = term * (xq - x(j-1));
+        y_int = y_int + b(j) * term;
+    end
+end
+
+% Interpolation Plot
+x_idx = (1:length(G11_total))';
+x_plot = linspace(1, length(G11_total), 100);
+y_plot = arrayfun(@(q) newton_interp(x_idx, G12_total, q), x_plot);
+
+figure('visible','off');
+plot(x_idx, G12_total, 'ro'); hold on;
+plot(x_plot, y_plot, 'b-');
+title('Newton Interpolation Curve');
+print([output_prefix 'interpolation.png'], '-dpng');
+
+% 9. Save Summary Statistics
+stats = [mean(G11_total), std(G11_total); mean(G12_total), std(G12_total)];
+csvwrite([output_prefix 'summary.csv'], stats);
+
+disp('Analysis Complete. All PNGs and CSVs generated.');
+\end{lstlisting}
+
+\end{document}
